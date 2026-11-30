@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101211">
+<meta name="description" content="Organizator personal cu program zilnic, checklist și notificări.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Ritmul meu</title>
+<style>
+:root{
+ --bg:#101211;--surface:#1a1d1c;--surface2:#222625;--text:#f1f3f1;--muted:#9ba39f;
+ --line:#2b302e;--accent:#78d4a2;--accent-ink:#10251a;--done:#78d4a2;
+ --morning:#e9b46d;--afternoon:#77b9e4;--evening:#b7a0e8;--shadow:0 12px 35px #0003;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;transition:.2s background}
+body.light{--bg:#f3f4f2;--surface:#fff;--surface2:#eef1ef;--text:#202522;--muted:#707a75;--line:#e1e6e2;--accent:#238b5b;--accent-ink:#fff;--done:#238b5b;--shadow:0 10px 28px #0000000c}
+.app{max-width:650px;margin:auto;padding:calc(15px + env(safe-area-inset-top)) 16px calc(95px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;margin:4px 0 18px}
+.brand{font-weight:850;letter-spacing:-.5px;font-size:20px}.date{font-size:12px;color:var(--muted);margin-top:3px;text-transform:capitalize}
+.headbtns{display:flex;gap:8px}.round{width:43px;height:43px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:15px;font-size:18px;cursor:pointer}
+.hero{padding:20px;border-radius:24px;background:linear-gradient(140deg,var(--surface),var(--surface2));box-shadow:var(--shadow)}
+.heroTop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+h1{font-size:27px;letter-spacing:-1px;margin:0 0 4px}.subtitle{color:var(--muted);font-size:13px}
+.streakbadge{background:var(--surface2);border:1px solid var(--line);padding:8px 11px;border-radius:13px;font-size:12px;font-weight:700}
+.progressline{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;margin-top:19px}
+.track{height:8px;background:var(--line);border-radius:20px;margin-top:8px;overflow:hidden}.fill{height:100%;width:0;background:var(--accent);border-radius:20px;transition:width .2s}
+.days{display:flex;gap:7px;margin:16px 0;justify-content:space-between}
+.day{flex:1;min-width:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--muted);padding:9px 3px;cursor:pointer;font-weight:700}
+.day small{display:block;font-size:10px;margin-bottom:4px}.day.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.group{margin:15px 0}.groupHead{display:flex;align-items:center;gap:9px;margin:0 3px 9px}
+.groupIcon{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--group) 15%,var(--surface));font-size:17px}
+.groupTitle{font-weight:800;font-size:15px}.groupRange{font-size:11px;color:var(--muted);margin-left:auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:21px;overflow:hidden}
+.item{display:grid;grid-template-columns:65px 1fr 30px;gap:11px;align-items:center;padding:13px 14px;border-bottom:1px solid var(--line);min-height:72px}
+.item:last-child{border-bottom:0}
+.time{font-size:16px;font-weight:850;letter-spacing:-.3px;color:var(--group);text-align:center;background:color-mix(in srgb,var(--group) 12%,var(--surface));padding:8px 4px;border-radius:11px;font-variant-numeric:tabular-nums}
+.taskname{font-size:14px;font-weight:720;line-height:1.25}.sub{font-size:11px;color:var(--muted);margin-top:4px}
+.check{height:26px;width:26px;border-radius:50%;border:1.7px solid var(--muted);background:transparent;color:var(--surface);display:grid;place-items:center;font-weight:900;cursor:pointer;padding:0}
+.item.done .check{background:var(--done);border-color:var(--done)}.item.done .taskname{color:var(--muted);text-decoration:line-through}
+.emptycard{padding:19px;text-align:center;color:var(--muted);font-size:13px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:18px 0}
+.action{padding:13px;border-radius:15px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-weight:750;cursor:pointer}
+.action.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.info{font-size:11px;line-height:1.5;color:var(--muted);padding:0 4px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:12px 16px;border-radius:14px;font-size:13px;display:none;max-width:92%;z-index:9;box-shadow:var(--shadow)}
+@media(min-width:550px){.app{padding-top:28px}.item{padding:15px 18px}.days{gap:10px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div><div class="brand">🌿 Ritmul meu</div><div class="date" id="dateLine"></div></div>
+ <div class="headbtns"><button class="round" id="themeBtn" title="Schimbă tema">☀️</button><button class="round" id="installBtn" title="Instalează aplicația">⬇️</button><button class="round" id="notifBtn" title="Notificări">🔔</button></div>
+</header>
+<section class="hero">
+ <div class="heroTop"><div><h1 id="dayTitle">Astăzi</h1><div class="subtitle">Rutină zilnică · fă un pas pe rând</div></div><div class="streakbadge" id="todayBadge">✨ Azi</div></div>
+ <div class="progressline"><span id="progressText">0 activități bifate</span><span id="pct">0%</span></div><div class="track"><div class="fill" id="fill"></div></div>
+</section>
+<nav class="days" id="days"></nav>
+<main id="schedule"></main>
+<div class="actions"><button class="action" id="resetBtn">↻ Resetează bifele</button><button class="action main" id="todayBtn">📍 Revino la azi</button></div>
+<p class="info">Bifele se păstrează pe acest dispozitiv. Ziua curentă este detectată automat. Notificările sunt trimise de browser când aplicația este deschisă/activă; notificările programate garantat în fundal necesită serviciu push cu server.</p>
+</div><div class="toast" id="toast"></div>
+<script>
+const routines={
+"Luni":[["08:30","Trezire","Începe ziua","morning"],["08:45","Mic dejun","","morning"],["09:15","Antrenament","Dumbbells 💪","morning"],["10:00","Duș","","morning"],["10:20","Gustare","","morning"],["10:40","Teme sau învățat","","morning"],["11:20","Prânz","","morning"],["11:40","Pregătire și plecare","","morning"],["12:00","Școală","","afternoon"],["18:00","Termin școala","","evening"],["18:30","Cină","","evening"],["19:00","Timp liber","Relaxare","evening"],["20:00","Citit (opțional)","","evening"],["21:30","Rutina de seară","","evening"],["22:00","Somn","","evening"]],
+"Marți":[["07:00","Trezire","","morning"],["07:15","Mic dejun","","morning"],["07:40","Pregătire și plecare","","morning"],["08:00","Meditație","","morning"],["10:00","Se termină meditația","","morning"],["10:00","Gustare","","morning"],["10:30","Timp liber","","morning"],["11:15","Masă și pregătire","","morning"],["12:00","Școală","","afternoon"],["18:00","Termin școala","","evening"],["18:30","Cină","","evening"],["19:00","Timp liber","","evening"],["21:30","Rutina de seară","","evening"],["22:00","Somn","","evening"]],
+"Miercuri":[["08:30","Trezire","","morning"],["08:45","Mic dejun","","morning"],["09:15","Antrenament","Dumbbells 💪","morning"],["09:50","Duș","","morning"],["10:15","Gustare","","morning"],["10:35","Teme sau învățat","","morning"],["11:15","Prânz","","morning"],["11:40","Pregătire și plecare","","morning"],["12:00","Școală","","afternoon"],["19:00","Termin școala","","evening"],["19:30","Cină","","evening"],["20:00","Citit (opțional)","","evening"],["20:30","Timp liber","","evening"],["21:30","Rutina de seară","","evening"],["22:00","Somn","","evening"]],
+"Joi":[["07:30","Trezire","","morning"],["07:45","Mic dejun","","morning"],["08:20","Pregătire și plecare","","morning"],["09:00","Meditație la română","","morning"],["11:00","Gustare și plecare spre școală","","morning"],["12:00","Școală","","afternoon"],["17:00","Termin școala","","evening"],["17:30","Masă","","evening"],["18:00","Plimbare sau stretching (opțional)","","evening"],["18:30","Timp liber","","evening"],["21:30","Rutina de seară","","evening"],["22:00","Somn","","evening"]],
+"Vineri":[["08:30","Trezire","","morning"],["08:45","Mic dejun","","morning"],["09:15","Antrenament","Dumbbells 💪","morning"],["10:00","Duș","","morning"],["10:20","Gustare","","morning"],["10:40","Teme sau învățat","","morning"],["11:20","Prânz","","morning"],["11:40","Pregătire și plecare","","morning"],["12:00","Școală","","afternoon"],["18:00","Termin școala","","evening"],["18:30","Cină","","evening"],["19:00","Începe weekendul 🎉","Timp liber","evening"]],
+"Sâmbătă":[["00:00","Weekend liber 🎉","Fără program fix","dayoff"]],
+"Duminică":[["00:00","Weekend liber 🎉","Fără program fix","dayoff"]]};
+const weekdays=["Duminică","Luni","Marți","Miercuri","Joi","Vineri","Sâmbătă"],order=["Luni","Marți","Miercuri","Joi","Vineri","Sâmbătă","Duminică"],short={"Luni":"LU","Marți":"MA","Miercuri":"MI","Joi":"JO","Vineri":"VI","Sâmbătă":"SA","Duminică":"DU"};
+let selected=weekdays[new Date().getDay()];
+const groups={morning:{title:"Dimineață",emoji:"🌅",range:"06:00 – 11:59",color:"var(--morning)"},afternoon:{title:"După-amiază",emoji:"☀️",range:"12:00 – 16:59",color:"var(--afternoon)"},evening:{title:"Seară",emoji:"🌙",range:"17:00 – 23:59",color:"var(--evening)"},dayoff:{title:"Weekend",emoji:"🌴",range:"",color:"var(--accent)"}};
+const dateISO=()=>new Date().toLocaleDateString("en-CA");
+function keyFor(day){return "ritmulPWA-v2-"+dateISO()+"-"+day}
+function getState(day){try{return JSON.parse(localStorage.getItem(keyFor(day))||"{}")}catch{return {}}}
+function saveState(day,s){localStorage.setItem(keyFor(day),JSON.stringify(s))}
+function toast(message){let el=document.getElementById("toast");el.textContent=message;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",3800)}
+function updateDate(){document.getElementById("dateLine").textContent=new Date().toLocaleDateString("ro-RO",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
+function render(){
+ updateDate();document.getElementById("dayTitle").textContent=selected==="Sâmbătă"||selected==="Duminică"?"Weekend liber":selected;
+ document.getElementById("days").innerHTML=order.map(d=>`<button class="day ${d===selected?'active':''}" data-day="${d}"><small>${short[d]}</small>${d.substring(0,2)}</button>`).join("");
+ document.querySelectorAll(".day").forEach(b=>b.addEventListener("click",()=>{selected=b.dataset.day;render()}));
+ const state=getState(selected),arr=routines[selected],container=document.getElementById("schedule");
+ const buckets={morning:[],afternoon:[],evening:[],dayoff:[]};
+ arr.forEach((item,i)=>buckets[item[3]].push({...item,index:i}));
+ container.innerHTML=Object.keys(groups).map(g=>{
+  if(!buckets[g].length)return "";
+  const meta=groups[g];
+  return `<section class="group"><div class="groupHead"><div class="groupIcon" style="--group:${meta.color}">${meta.emoji}</div><div class="groupTitle">${meta.title}</div><div class="groupRange">${meta.range}</div></div><div class="card">${buckets[g].map(it=>{
+   let done=!!state[it.index];return `<div class="item ${done?'done':''}" style="--group:${meta.color}" data-index="${it.index}"><div class="time">${it[0]==="00:00"?"—":it[0]}</div><div><div class="taskname">${it[1]}</div>${it[2]?`<div class="sub">${it[2]}</div>`:""}</div><button class="check" data-index="${it.index}" aria-label="Bifează">${done?"✓":""}</button></div>`;
+  }).join("")}</div></section>`;
+ }).join("");
+ container.querySelectorAll(".check").forEach(btn=>btn.addEventListener("click",()=>{
+  const s=getState(selected),i=Number(btn.dataset.index);s[i]=!s[i];saveState(selected,s);render();
+ }));
+ const total=arr.length,done=Object.values(state).filter(Boolean).length,p=total?Math.round(done/total*100):0;
+ document.getElementById("progressText").textContent=`${done} din ${total} activități bifate`;document.getElementById("pct").textContent=p+"%";document.getElementById("fill").style.width=p+"%";
+}
+render();
+document.getElementById("todayBtn").onclick=()=>{selected=weekdays[new Date().getDay()];render()};
+document.getElementById("resetBtn").onclick=()=>{if(confirm("Ștergi toate bifele pentru "+selected+"?")){localStorage.removeItem(keyFor(selected));render();toast("Bifele au fost resetate.")}};
+const themeBtn=document.getElementById("themeBtn");
+function applyTheme(){const light=localStorage.getItem("ritmTheme")==="light";document.body.classList.toggle("light",light);themeBtn.textContent=light?"🌙":"☀️";document.querySelector('meta[name="theme-color"]').content=light?"#f3f4f2":"#101211"}
+themeBtn.onclick=()=>{localStorage.setItem("ritmTheme",document.body.classList.contains("light")?"dark":"light");applyTheme()};applyTheme();
+// Notification reminders: minute checks while app page is alive/foregrounded. Notification API may be restricted.
+let sent=new Set();
+function checkReminders(){
+ if(Notification.permission!=="granted")return;
+ const now=new Date(),day=weekdays[now.getDay()],list=routines[day]||[];
+ list.forEach((it,i)=>{if(it[0]==="00:00")return;let [h,m]=it[0].split(":").map(Number);
+  let stamp=`${now.toDateString()}-${day}-${i}`;
+  if(now.getHours()===h&&now.getMinutes()===m&&!sent.has(stamp)){sent.add(stamp);if("serviceWorker" in navigator && navigator.serviceWorker.controller){navigator.serviceWorker.ready.then(reg=>reg.showNotification("Ritmul meu",{body:it[1]+(it[2]?" · "+it[2]:""),icon:"icon-192.png",badge:"icon-192.png",tag:stamp})).catch(()=>{});}else{new Notification("Ritmul meu",{body:it[1]+(it[2]?" · "+it[2]:""),icon:"icon-192.png",tag:stamp});}}
+ });
+}
+setInterval(checkReminders,20000);
+document.getElementById("notifBtn").onclick=async()=>{
+ if(!("Notification" in window)){toast("Acest browser nu oferă notificări.");return}
+ if(Notification.permission==="granted"){toast("Notificările sunt permise. Reminder-ele se verifică atunci când aplicația este deschisă/activă.");return}
+ if(Notification.permission==="denied"){toast("Notificările sunt blocate în setările browserului.");return}
+ const p=await Notification.requestPermission();toast(p==="granted"?"Notificări activate! Reminder-ele sunt verificate cât aplicația este activă.":"Permisiunea nu a fost acordată.");
+};
+// Install prompt support. Browsers can choose when to expose native install prompt.
+let installEvent=null;const installBtn=document.getElementById("installBtn");
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvent=e;});
+installBtn.onclick=async()=>{if(installEvent){installEvent.prompt();const result=await installEvent.userChoice;installEvent=null;installBtn.style.display="none";toast(result.outcome==="accepted"?"Aplicația se instalează!":"Instalarea a fost anulată.");}else toast("În Chrome: meniul ⋮ → Adaugă la ecranul de pornire / Instalează aplicația. Pentru ca promptul să apară automat, aplicația trebuie servită prin HTTPS și să fie instalabilă.")};
+if("serviceWorker" in navigator && location.protocol!=="file:"){navigator.serviceWorker.register("sw.js").then(()=>console.log("PWA service worker active")).catch(console.warn)}
+// refresh day automatically at local midnight; user can keep current selection, but date badge updates.
+setInterval(()=>{updateDate();if(selected===weekdays[new Date().getDay()])render()},60000);
+</script>
+</body>
+</html>
